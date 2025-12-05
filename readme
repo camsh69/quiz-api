@@ -1,0 +1,184 @@
+# Quick Setup: WordPress + Vercel
+
+Your setup: WordPress site + Vercel for the API function.
+
+---
+
+## Step 1: Vercel Function (10 minutes)
+
+### Create the project
+
+1. Go to [vercel.com](https://vercel.com) → Dashboard
+2. Click **Add New → Project**
+3. Select **"Create from template"** or import a blank Git repo
+4. Name it something like `quiz-api`
+
+### Add the function file
+
+Create this structure in your project:
+
+```
+your-project/
+└── api/
+    └── get-quiz-results.js   ← paste the function code here
+```
+
+### Add environment variable
+
+1. In Vercel dashboard → Your project → **Settings → Environment Variables**
+2. Add:
+   - **Name:** `KIT_API_SECRET`
+   - **Value:** Your Kit API Secret (from Kit → Settings → Developer)
+3. Click **Save**
+
+### Deploy
+
+Click **Deploy** (or push to Git if connected)
+
+### Your endpoint
+
+```
+https://your-project-name.vercel.app/api/get-quiz-results
+```
+
+Note this URL — you'll need it for the results page.
+
+---
+
+## Step 2: Kit Setup (5 minutes)
+
+### Create custom fields
+
+Go to Kit → **Subscribers → Custom Fields** → Create these 4:
+
+| Name | Tag |
+|------|-----|
+| WP Severity | `wp_severity` |
+| WP Fence | `wp_fence` |
+| WP Origin | `wp_origin` |
+| WP Defense | `wp_defense` |
+
+### Get your credentials
+
+From Kit → **Settings → Developer**, note:
+- **Public API Key** (for quiz page)
+- **API Secret** (already added to Vercel)
+
+### Get your Form ID
+
+1. Create or use existing form
+2. Note the Form ID from the URL: `forms/XXXXXXX/edit`
+
+### Set confirmation redirect
+
+1. Edit form → **Settings → Confirmation**
+2. Select **"Redirect to external page"**
+3. Enter: `https://yourwordpresssite.com/quiz-results/` (your results page URL)
+
+---
+
+## Step 3: Configure the HTML Files
+
+### Quiz page (`wealth-phobia-quiz-v2.html`)
+
+Find this section near the top and update:
+
+```javascript
+const CONFIG = {
+    kitFormId: '1234567',                    // ← Your Kit Form ID
+    kitApiKey: 'your_public_key_here',       // ← Your Kit PUBLIC API Key
+    resultsPageUrl: 'https://yoursite.com/quiz-results/'
+};
+```
+
+### Results page (`wealth-phobia-results-v2.html`)
+
+Find this section and update:
+
+```javascript
+const CONFIG = {
+    apiEndpoint: 'https://your-project.vercel.app/api/get-quiz-results',  // ← Your Vercel URL
+    quizPageUrl: 'https://yoursite.com/quiz/'   // ← Your quiz page URL
+};
+```
+
+Also update the CTA button (search for "YOUR_BOOK_LINK_HERE"):
+
+```html
+<a href="https://yoursite.com/book/" class="btn-cta">Learn About the Protocol</a>
+```
+
+---
+
+## Step 4: Upload to WordPress
+
+### Quiz page
+
+1. WordPress → **Pages → Add New**
+2. Title: "Wealth Phobia Quiz" (or whatever you want)
+3. Add a **Custom HTML** block
+4. Paste entire contents of `wealth-phobia-quiz-v2.html`
+5. Publish
+
+### Results page
+
+1. WordPress → **Pages → Add New**
+2. Title: "Quiz Results"
+3. **Important:** Set the URL slug to match what you entered in Kit's redirect
+4. Add a **Custom HTML** block
+5. Paste entire contents of `wealth-phobia-results-v2.html`
+6. Publish
+
+---
+
+## Step 5: Test
+
+### Full flow test
+
+1. Go to your quiz page
+2. Take the quiz with a test email
+3. Submit email
+4. See confirmation screen with teaser result
+5. Check email → Click Kit confirmation link
+6. Should redirect to results page with full results
+
+### Fallback test
+
+1. Open results page directly (not through quiz)
+2. You should see the email form
+3. Enter the same test email
+4. Should retrieve and display your results
+
+---
+
+## Troubleshooting
+
+### "Results not found" in fallback
+
+- Verify custom fields exist in Kit (exact names: `wp_severity`, `wp_fence`, `wp_origin`, `wp_defense`)
+- Check Vercel function logs: Dashboard → Your project → **Deployments → Functions tab**
+- Verify `KIT_API_SECRET` is set correctly in Vercel
+
+### CORS errors in browser console
+
+Update the Vercel function's CORS header to your specific domain:
+
+```javascript
+res.setHeader('Access-Control-Allow-Origin', 'https://yourwordpresssite.com');
+```
+
+### Quiz not sending to Kit
+
+- Check browser console (F12) for errors
+- Verify Form ID and Public API Key are correct
+- Make sure the form is active in Kit
+
+---
+
+## Files Summary
+
+| File | Where it goes |
+|------|---------------|
+| `get-quiz-results.js` | Vercel: `api/get-quiz-results.js` |
+| `wealth-phobia-quiz-v2.html` | WordPress: Custom HTML block |
+| `wealth-phobia-results-v2.html` | WordPress: Custom HTML block |
